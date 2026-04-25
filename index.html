@@ -381,10 +381,8 @@ tbody tr:hover td{background:var(--surface2)}
 
 <script>
 // ── CONFIG ────────────────────────────────────────────
-const SHEET_ID = '17IqYMjTmedUnszSQZy4S30SDyl29Db0Fr3RM0bRikaA';
-// GID de la hoja (0 = primera hoja). Cambiá si usás otra pestaña.
-const SHEET_GID = '0';
-const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
+// URL de exportación CSV usando el ID publicado + GID correcto de la hoja
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT4XwqRlOLWXFjHQVc8Hns_VjIn-ay2FBMj2Tw2CIxOR344SEO1Yjwt5M4OR6RJ5Shq38hSQVQab8ur/pub?output=csv&gid=697277388';
 
 const PALETTE = ['#2563eb','#0d9488','#16a34a','#d97706','#7c3aed','#dc2626','#64748b','#0891b2','#9333ea','#c2410c','#15803d','#1d4ed8'];
 
@@ -464,9 +462,8 @@ async function loadData() {
 
   try {
     document.getElementById('loader-sub').textContent = 'Leyendo Google Sheets…';
-    // Use a CORS proxy for client-side fetch of Google Sheets CSV
-    const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(CSV_URL)}`;
-    const res = await fetch(proxyUrl);
+    // Fetch directo — la hoja está publicada públicamente
+    const res = await fetch(CSV_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     document.getElementById('loader-sub').textContent = 'Procesando datos…';
