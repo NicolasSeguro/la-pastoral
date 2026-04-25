@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguimiento Pastoral</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f5f5f0; --surface:#ffffff; --surface2:#f8f8f6;
+  --border:#e8e8e4; --border2:#d4d4ce;
+  --text:#1a1a18; --text2:#4a4a45; --muted:#8a8a84; --dim:#c4c4be;
+  --blue:#2563eb; --blue-bg:#eff6ff;
+  --green:#16a34a; --green-bg:#f0fdf4;
+  --amber:#d97706; --amber-bg:#fffbeb;
+  --red:#dc2626; --red-bg:#fef2f2;
+  --slate:#475569; --slate-bg:#f8fafc;
+  --teal:#0d9488; --teal-bg:#f0fdfa;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 4px 12px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);
+  --radius:12px; --radius-sm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* LOADING */
+#loader{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s}
+#loader.hidden{opacity:0;pointer-events:none}
+.loader-spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+.loader-text{font-size:13px;color:var(--muted)}
+.loader-sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ERROR */
+#error-state{display:none;padding:40px 24px;max-width:480px;margin:80px auto;text-align:center}
+#error-state.show{display:block}
+.error-icon{font-size:40px;margin-bottom:16px}
+.error-title{font-size:18px;font-weight:700;margin-bottom:8px;color:var(--red)}
+.error-msg{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.error-btn{display:inline-block;padding:10px 20px;background:var(--blue);color:white;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;border:none}
+.error-btn:hover{background:#1d4ed8}
+
+/* HEADER */
+.header{position:sticky;top:0;z-index:100;background:rgba(245,245,240,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:-.02em}
+.brand-icon{width:28px;height:28px;border-radius:8px;background:var(--text);display:flex;align-items:center;justify-content:center;font-size:13px;color:white}
+.header-right{display:flex;align-items:center;gap:8px}
+.pill{font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--muted)}
+.pill.live{border-color:#bbf7d0;background:var(--green-bg);color:var(--green)}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:4px;animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+#last-update{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted)}
+
+/* NAV */
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-tab{font-size:13px;font-weight:500;padding:14px 16px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .18s;user-select:none}
+.nav-tab:hover{color:var(--text2)}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+
+/* LAYOUT */
+.main{max-width:1280px;margin:0 auto;padding:28px 24px 48px}
+.section{margin-bottom:32px}
+.grid-2{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:768px){.grid-2{grid-template-columns:1fr 1fr}}
+
+/* SECTION HEADER */
+.section-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.section-rule{flex:1;height:1px;background:var(--border)}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;transition:box-shadow .2s,border-color .2s}
+.card:hover{box-shadow:var(--shadow);border-color:var(--border2)}
+.card-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.card-title{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.card-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:2px}
+.card-body{padding:20px}
+.card-body.tight{padding:0}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media(min-width:560px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.kpi-grid{grid-template-columns:repeat(5,1fr)}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;transition:box-shadow .2s,transform .2s}
+.kpi:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.kpi-accent-bar{position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px;margin-top:4px}
+.kpi-value{font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--text)}
+.kpi-sub{font-size:12px;color:var(--muted);margin-top:6px}
+
+/* STAT ROW */
+.stat-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.stat-pill{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:12px;box-shadow:var(--shadow-sm)}
+.stat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.stat-num{font-weight:700;color:var(--text)}
+.stat-lbl{color:var(--muted)}
+
+/* BAR CHART */
+.bar-list{display:flex;flex-direction:column;gap:9px}
+.bar-item{display:grid;grid-template-columns:100px 1fr 44px;align-items:center;gap:10px}
+.bar-name{font-size:12px;font-weight:500;color:var(--text2);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{height:26px;background:var(--surface2);border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.bar-fill{height:100%;border-radius:5px;display:flex;align-items:center;padding:0 8px;min-width:2px}
+.bar-fill-label{font-size:11px;font-weight:600;color:white;white-space:nowrap}
+.bar-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);text-align:right;font-weight:500}
+
+/* FUNNEL */
+.funnel-list{display:flex;flex-direction:column;gap:3px}
+.funnel-step{display:grid;grid-template-columns:110px 1fr 80px;align-items:center;gap:12px;padding:4px 0}
+.funnel-label{font-size:12px;font-weight:500;color:var(--text2)}
+.funnel-track{height:38px;background:var(--surface2);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.funnel-fill{height:100%;border-radius:7px;display:flex;align-items:center;padding:0 12px}
+.funnel-fill-text{font-size:13px;font-weight:700;color:white;white-space:nowrap}
+.funnel-meta{text-align:right}
+.funnel-n{font-size:15px;font-weight:700;color:var(--text)}
+.funnel-pct{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);display:block}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap}
+tbody td{padding:11px 16px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--surface2)}
+
+/* INLINE BAR */
+.inline-bar{display:flex;align-items:center;gap:8px}
+.inline-track{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden;min-width:50px}
+.inline-fill{height:100%;border-radius:3px}
+.inline-val{font-family:'JetBrains Mono',monospace;font-size:11px;min-width:40px;text-align:right;font-weight:500}
+
+/* CHIP */
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.chip-blue{background:var(--blue-bg);color:var(--blue);border:1px solid #bfdbfe}
+.chip-green{background:var(--green-bg);color:var(--green);border:1px solid #bbf7d0}
+.chip-amber{background:var(--amber-bg);color:var(--amber);border:1px solid #fde68a}
+.chip-red{background:var(--red-bg);color:var(--red);border:1px solid #fecaca}
+.chip-slate{background:var(--slate-bg);color:var(--slate);border:1px solid #cbd5e1}
+.chip-teal{background:var(--teal-bg);color:var(--teal);border:1px solid #99f6e4}
+
+/* PIPELINE */
+.pipe-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.pipe-grid{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:900px){.pipe-grid{grid-template-columns:repeat(7,1fr)}}
+.pipe-card{border-radius:var(--radius-sm);padding:14px 12px;text-align:center;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-sm)}
+.pipe-n{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.pipe-lbl{font-size:11px;font-weight:600;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.05em}
+.pipe-pct{font-family:'JetBrains Mono',monospace;font-size:10px;margin-top:2px}
+
+/* DONUT */
+.donut-wrap{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.donut-legend{display:flex;flex-direction:column;gap:8px}
+.leg-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.leg-lbl{color:var(--text2);flex:1}
+.leg-n{font-weight:700;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;min-width:28px;text-align:right}
+
+/* CONV */
+.conv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.conv-box{padding:14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2)}
+.conv-label{font-size:11px;color:var(--muted);font-weight:500;margin-bottom:6px}
+.conv-val{font-size:26px;font-weight:800;letter-spacing:-.03em}
+
+/* ALERT */
+.alert-row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);margin-bottom:8px}
+.alert-pct{font-size:20px;font-weight:800;min-width:52px}
+.alert-body{flex:1}
+.alert-name{font-size:12px;font-weight:600;color:var(--text)}
+.alert-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:6px}
+.alert-fill{height:100%;border-radius:2px}
+.alert-n{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted)}
+
+/* PROJ */
+.proj-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.proj-box{padding:18px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);text-align:center}
+.proj-tag{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.proj-n{font-size:34px;font-weight:800;letter-spacing:-.04em}
+.proj-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* RECUPERABLES */
+.rec-table{width:100%;border-collapse:collapse;font-size:13px}
+.rec-table thead th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 16px;text-align:left;border-bottom:2px solid var(--border);background:var(--surface2);white-space:nowrap}
+.rec-table tbody td{padding:12px 16px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+.rec-table tbody tr:last-child td{border-bottom:none}
+.rec-table tbody tr:hover td{background:#fffbeb}
+.tel-link{display:inline-flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);text-decoration:none;font-weight:500}
+.tel-link:hover{text-decoration:underline}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.search-input{flex:1;min-width:180px;padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--surface);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:var(--text);outline:none;transition:border-color .2s}
+.search-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.filter-select{padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--surface);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:var(--text2);outline:none;cursor:pointer}
+.filter-select:focus{border-color:var(--blue)}
+
+/* TABS */
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* FOOTER */
+.footer{text-align:center;padding:24px;border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim)}
+
+/* RESPONSIVE */
+@media(max-width:480px){
+  .main{padding:16px 12px 40px}
+  .header{padding:0 12px}
+  .nav{padding:0 12px}
+  .kpi-value{font-size:26px}
+  .card-head{padding:14px 16px}
+  .card-body{padding:16px}
+  .nav-tab{padding:12px 10px;font-size:12px}
+  .proj-grid{grid-template-columns:1fr;gap:8px}
+  .bar-item{grid-template-columns:72px 1fr 36px;gap:8px}
+  .funnel-step{grid-template-columns:80px 1fr 56px;gap:8px}
+  .conv-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-spinner"></div>
+  <div class="loader-text">Cargando datos…</div>
+  <div class="loader-sub" id="loader-sub">Conectando con Google Sheets</div>
+</div>
+
+<!-- ERROR -->
+<div id="error-state">
+  <div class="error-icon">⚠️</div>
+  <div class="error-title">No se pudieron cargar los datos</div>
+  <div class="error-msg" id="error-msg">Verificá que el Google Sheet sea público y tenga el rango correcto.</div>
+  <button class="error-btn" onclick="loadData()">Reintentar</button>
+</div>
+
+<!-- HEADER -->
+<header class="header" id="main-header" style="display:none">
+  <div class="brand">
+    <div class="brand-icon">✦</div>
+    Seguimiento Pastoral
+  </div>
+  <div class="header-right">
+    <span class="pill" id="pill-n">n = —</span>
+    <span class="pill live"><span class="live-dot"></span>En vivo</span>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav" id="main-nav" style="display:none">
+  <div class="nav-tab active" data-tab="overview">01 · Resumen</div>
+  <div class="nav-tab" data-tab="funnel">02 · Embudo</div>
+  <div class="nav-tab" data-tab="equipos">03 · Equipos</div>
+  <div class="nav-tab" data-tab="riesgo">04 · Riesgo</div>
+</nav>
+
+<main class="main" id="main-content" style="display:none">
+
+  <!-- 01 OVERVIEW -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="kpi-grid section" id="kpi-grid"></div>
+    <div class="stat-row section" id="stat-row"></div>
+    <div class="grid-2 section">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Estado General</div><div class="card-sub">distribución por status</div></div></div>
+        <div class="card-body">
+          <div class="donut-wrap">
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle cx="75" cy="75" r="54" fill="none" stroke="#f0f0ec" stroke-width="24"/>
+              <g id="donut-segs"></g>
+              <text x="75" y="72" text-anchor="middle" fill="#1a1a18" font-family="Plus Jakarta Sans" font-size="22" font-weight="800" id="donut-n">—</text>
+              <text x="75" y="87" text-anchor="middle" fill="#8a8a84" font-family="Plus Jakarta Sans" font-size="10">personas</text>
+            </svg>
+            <div class="donut-legend" id="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Comunidades</div><div class="card-sub" id="com-sub">—</div></div></div>
+        <div class="card-body">
+          <div class="bar-list" id="comunidades-chart"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px" id="comunidades-boxes"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card section">
+      <div class="card-head"><div><div class="card-title">Calidad de Datos</div><div class="card-sub">completitud por campo</div></div></div>
+      <div class="card-body"><div class="bar-list" id="calidad-chart"></div></div>
+    </div>
+  </div>
+
+  <!-- 02 FUNNEL -->
+  <div class="tab-content" id="tab-funnel">
+    <div class="card section">
+      <div class="card-head"><div><div class="card-title">Embudo de Conversión</div><div class="card-sub">Contactadas → Conectadas → Grupo → Comunidad → Sirviendo</div></div></div>
+      <div class="card-body"><div class="funnel-list" id="funnel-chart"></div></div>
+    </div>
+    <div class="grid-2 section">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Tasas entre pasos</div><div class="card-sub">conversion_rate(i→i+1)</div></div></div>
+        <div class="card-body"><div class="conv-grid" id="conv-rates"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Status de Conexión (GDC)</div><div class="card-sub">entre las conectadas</div></div></div>
+        <div class="card-body"><div class="bar-list" id="conexion-chart"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 EQUIPOS -->
+  <div class="tab-content" id="tab-equipos">
+    <div class="grid-2 section">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Equipos de Servicio</div><div class="card-sub" id="equipos-sub">—</div></div></div>
+        <div class="card-body"><div class="bar-list" id="equipos-chart"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Status de Servicio</div><div class="card-sub">distribución entre conectadas</div></div></div>
+        <div class="card-body"><div class="bar-list" id="servicio-chart"></div></div>
+      </div>
+    </div>
+    <div class="card section">
+      <div class="card-head"><div><div class="card-title">Status de Comunidad</div><div class="card-sub">distribución entre conectadas</div></div></div>
+      <div class="card-body"><div class="bar-list" id="comunidad-status-chart"></div></div>
+    </div>
+  </div>
+
+  <!-- 04 RIESGO -->
+  <div class="tab-content" id="tab-riesgo">
+    <div class="section">
+      <div class="section-head"><span class="section-label">Pipeline pastoral</span><div class="section-rule"></div></div>
+      <div class="pipe-grid" id="pipeline"></div>
+    </div>
+    <div class="grid-2 section">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Proyecciones de Servicio</div><div class="card-sub">escenarios pesimista / actual / optimista</div></div></div>
+        <div class="card-body">
+          <div class="proj-grid" id="proyecciones"></div>
+          <div style="margin-top:14px;padding:12px 14px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border);font-size:12px;color:var(--text2);line-height:1.6" id="proy-nota"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Calidad de Datos · Alertas</div><div class="card-sub">campos con baja completitud</div></div></div>
+        <div class="card-body" id="alertas"></div>
+      </div>
+    </div>
+    <div class="card section">
+      <div class="card-head">
+        <div><div class="card-title">Recuperables · Lista de Contacto</div><div class="card-sub" id="rec-sub">—</div></div>
+        <span class="chip chip-amber" id="rec-badge">—</span>
+      </div>
+      <div class="card-body" style="padding-bottom:0">
+        <div class="filter-bar">
+          <input class="search-input" type="text" id="rec-search" placeholder="Buscar por nombre o equipo…" oninput="filterRec()">
+          <select class="filter-select" id="rec-filter-resp" onchange="filterRec()">
+            <option value="">Todos los responsables</option>
+          </select>
+          <select class="filter-select" id="rec-filter-motivo" onchange="filterRec()">
+            <option value="">Todos los motivos</option>
+            <option value="quiere">Quiere servir</option>
+            <option value="futuro">Contactar en futuro</option>
+          </select>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="rec-table">
+          <thead><tr><th>#</th><th>Nombre</th><th>Teléfono</th><th>Equipo de interés</th><th>Responsable</th><th>Motivo</th></tr></thead>
+          <tbody id="rec-tbody"></tbody>
+        </table>
+      </div>
+      <div style="padding:12px 16px;border-top:1px solid var(--border);background:var(--surface2);font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace" id="rec-count"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer" id="main-footer" style="display:none">
+  seguimiento.pastoral · <span id="footer-n">—</span> personas · actualizado <span id="fecha"></span>
+</footer>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────
+const SHEET_ID = '17IqYMjTmedUnszSQZy4S30SDyl29Db0Fr3RM0bRikaA';
+// GID de la hoja (0 = primera hoja). Cambiá si usás otra pestaña.
+const SHEET_GID = '0';
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
+
+const PALETTE = ['#2563eb','#0d9488','#16a34a','#d97706','#7c3aed','#dc2626','#64748b','#0891b2','#9333ea','#c2410c','#15803d','#1d4ed8'];
+
+let ALL_RECUPERABLES = [];
+
+// ── TABS ──────────────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ── CSV PARSER ────────────────────────────────────────
+function parseCSV(text) {
+  const lines = text.split('\n');
+  const rows = [];
+  // Skip first 5 lines (merged headers)
+  for (let i = 5; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    // Simple CSV parser handling quoted fields
+    const cols = [];
+    let cur = '', inQ = false;
+    for (let c = 0; c < line.length; c++) {
+      const ch = line[c];
+      if (ch === '"') { inQ = !inQ; continue; }
+      if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; continue; }
+      cur += ch;
+    }
+    cols.push(cur.trim());
+    if (cols.length >= 8) {
+      rows.push({
+        dni:             cols[0]  || '',
+        nombre:          cols[1]  || '',
+        celular:         cols[2]  || '',
+        equipo_sugerido: cols[3]  || '',
+        hoja:            cols[4]  || '',
+        feedback:        cols[5]  || '',
+        responsable:     cols[6]  || '',
+        status_general:  cols[7]  || '',
+        detalles:        cols[8]  || '',
+        status_conexion: cols[9]  || '',
+        lider_gc:        cols[10] || '',
+        status_comunidad:cols[11] || '',
+        comunidad:       cols[12] || '',
+        lider_comunidad: cols[13] || '',
+        status_servicio: cols[14] || '',
+        equipo_servicio: cols[15] || '',
+        lider_servicio:  cols[16] || '',
+      });
+    }
+  }
+  return rows;
+}
+
+// ── COUNTER ───────────────────────────────────────────
+function count(rows, field, val) {
+  return rows.filter(r => r[field] === val).length;
+}
+function countMap(rows, field) {
+  const m = {};
+  rows.forEach(r => { const v = r[field] || '(vacío)'; m[v] = (m[v]||0)+1; });
+  return m;
+}
+
+// ── LOAD DATA ─────────────────────────────────────────
+async function loadData() {
+  document.getElementById('loader').classList.remove('hidden');
+  document.getElementById('error-state').classList.remove('show');
+  document.getElementById('main-header').style.display = 'none';
+  document.getElementById('main-nav').style.display    = 'none';
+  document.getElementById('main-content').style.display= 'none';
+  document.getElementById('main-footer').style.display = 'none';
+
+  try {
+    document.getElementById('loader-sub').textContent = 'Leyendo Google Sheets…';
+    // Use a CORS proxy for client-side fetch of Google Sheets CSV
+    const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(CSV_URL)}`;
+    const res = await fetch(proxyUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    document.getElementById('loader-sub').textContent = 'Procesando datos…';
+    const rows = parseCSV(text);
+    if (rows.length === 0) throw new Error('No se encontraron filas válidas en el sheet.');
+    renderDashboard(rows);
+  } catch(e) {
+    document.getElementById('loader').classList.add('hidden');
+    document.getElementById('error-state').classList.add('show');
+    document.getElementById('error-msg').textContent =
+      `Error: ${e.message}. Verificá que el Google Sheet sea público (Archivo → Compartir → Cualquier persona con el link).`;
+  }
+}
+
+// ── RENDER ────────────────────────────────────────────
+function renderDashboard(rows) {
+  const n = rows.length;
+
+  // Counts
+  const sg          = countMap(rows, 'status_general');
+  const conectados  = count(rows, 'status_general', 'OK - conectó');
+  const noConectan  = count(rows, 'status_general', 'No logramos conectar');
+  const errores     = count(rows, 'status_general', 'Error');
+  const seFueron    = count(rows, 'status_general', 'Se fué de la iglesia');
+  const enSeg       = count(rows, 'status_general', 'En seguimiento');
+  const enGrupo     = count(rows, 'status_conexion', 'OK - en grupo');
+  const enComunidad = count(rows, 'status_comunidad', 'OK - en comunidad');
+  const sirviendo   = count(rows, 'status_servicio', 'OK - sirviendo');
+  const contactados = rows.filter(r => r.status_general && r.status_general !== '(vacío)').length;
+
+  // Recuperables
+  const recuperables = rows.filter(r =>
+    r.feedback === 'Contactar en un futuro' ||
+    r.status_servicio === 'Aún no pero quiere'
+  );
+  ALL_RECUPERABLES = recuperables;
+
+  // Comunidades
+  const comMap = {};
+  rows.forEach(r => { if(r.comunidad){ comMap[r.comunidad] = (comMap[r.comunidad]||0)+1; }});
+  const totalCom = Object.values(comMap).reduce((a,b)=>a+b,0);
+
+  // Equipos
+  const eqMap = {};
+  rows.forEach(r => { if(r.equipo_servicio){ eqMap[r.equipo_servicio] = (eqMap[r.equipo_servicio]||0)+1; }});
+
+  // Status servicio/comunidad
+  const sServMap = {};
+  rows.forEach(r => { if(r.status_servicio){ const v=r.status_servicio; sServMap[v]=(sServMap[v]||0)+1; }});
+  const sComMap = {};
+  rows.forEach(r => { if(r.status_comunidad){ const v=r.status_comunidad; sComMap[v]=(sComMap[v]||0)+1; }});
+  const sConMap = {};
+  rows.forEach(r => { if(r.status_conexion){ const v=r.status_conexion; sConMap[v]=(sConMap[v]||0)+1; }});
+
+  // Responsables únicos para el filtro
+  const respSet = [...new Set(recuperables.map(r=>r.responsable).filter(Boolean))].sort();
+  const selResp = document.getElementById('rec-filter-resp');
+  selResp.innerHTML = '<option value="">Todos los responsables</option>' +
+    respSet.map(r=>`<option>${r}</option>`).join('');
+
+  // ── UPDATE UI ──────────────────────────────────────
+
+  // Pill
+  document.getElementById('pill-n').textContent = `n = ${n}`;
+  document.getElementById('footer-n').textContent = n;
+  document.getElementById('fecha').textContent =
+    new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  // KPIs
+  const kpis = [
+    {label:'Total',        val:n,                              sub:'personas en seguimiento', color:'#2563eb'},
+    {label:'Contactabilidad', val:`${(contactados/n*100).toFixed(1)}%`, sub:`${contactados} contactadas`,  color:'#0d9488'},
+    {label:'Conectadas',   val:conectados,                     sub:`${(conectados/n*100).toFixed(1)}% del total`, color:'#16a34a'},
+    {label:'En Comunidad', val:enComunidad,                    sub:`${(enComunidad/n*100).toFixed(1)}% del total`, color:'#d97706'},
+    {label:'Sirviendo',    val:sirviendo,                      sub:`${(sirviendo/n*100).toFixed(1)}% del total`,   color:'#7c3aed'},
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k=>`
+    <div class="kpi">
+      <div class="kpi-accent-bar" style="background:${k.color}"></div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+
+  // Stat row
+  document.getElementById('stat-row').innerHTML = [
+    {n:noConectan, lbl:'No conectaron',    c:'#dc2626'},
+    {n:errores,    lbl:'Errores contacto', c:'#d97706'},
+    {n:enSeg,      lbl:'En seguimiento',   c:'#2563eb'},
+    {n:seFueron,   lbl:'Se fueron',        c:'#64748b'},
+    {n:enGrupo,    lbl:'En grupo',         c:'#16a34a'},
+    {n:recuperables.length, lbl:'Recuperables', c:'#0d9488'},
+  ].map(s=>`<div class="stat-pill"><div class="stat-dot" style="background:${s.c}"></div><span class="stat-num">${s.n}</span><span class="stat-lbl">${s.lbl}</span></div>`).join('');
+
+  // Donut
+  buildDonut(n, conectados, noConectan, errores, enSeg, seFueron);
+
+  // Comunidades
+  const comColors = {FL:'#2563eb', PWH:'#0d9488', 'Fuel/Wildlife':'#d97706'};
+  const comEntries = Object.entries(comMap).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('com-sub').textContent = `${totalCom} personas en ${comEntries.length} comunidades`;
+  document.getElementById('comunidades-chart').innerHTML = comEntries.map(([name,val])=>{
+    const w=(val/comEntries[0][1]*100).toFixed(1);
+    const c=comColors[name]||'#94a3b8';
+    return `<div class="bar-item">
+      <div class="bar-name">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${c}"><span class="bar-fill-label">${val}</span></div></div>
+      <div class="bar-num">${(val/totalCom*100).toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+  document.getElementById('comunidades-boxes').innerHTML = comEntries.map(([name,val])=>{
+    const c=comColors[name]||'#94a3b8';
+    const bg=name==='FL'?'var(--blue-bg)':name==='PWH'?'var(--teal-bg)':'var(--amber-bg)';
+    const br=name==='FL'?'#bfdbfe':name==='PWH'?'#99f6e4':'#fde68a';
+    return `<div style="padding:14px;background:${bg};border-radius:var(--radius-sm);border:1px solid ${br};text-align:center">
+      <div style="font-size:26px;font-weight:800;color:${c};letter-spacing:-.03em">${val}</div>
+      <div style="font-size:11px;font-weight:600;color:${c};margin-top:2px">${name}</div>
+    </div>`;
+  }).join('');
+
+  // Calidad
+  const dniFilled = rows.filter(r=>r.dni).length;
+  const calidad = {
+    'Celular':          rows.filter(r=>r.celular).length/n*100,
+    'Status General':   rows.filter(r=>r.status_general).length/n*100,
+    'Feedback':         rows.filter(r=>r.feedback).length/n*100,
+    'Status Conexión':  rows.filter(r=>r.status_conexion).length/n*100,
+    'Status Servicio':  rows.filter(r=>r.status_servicio).length/n*100,
+    'Status Comunidad': rows.filter(r=>r.status_comunidad).length/n*100,
+    'DNI':              dniFilled/n*100,
+  };
+  barChart('calidad-chart', calidad, v=>v>=80?'#16a34a':v>=50?'#2563eb':v>=20?'#d97706':'#dc2626', 100, v=>v.toFixed(1)+'%');
+
+  // Funnel
+  buildFunnel(n, contactados, conectados, enGrupo, enComunidad, sirviendo);
+
+  // Conv rates
+  document.getElementById('conv-rates').innerHTML = [
+    {lbl:'Contactadas → Conectadas', val:(conectados/contactados*100).toFixed(1)+'%', c:'var(--blue)'},
+    {lbl:'Conectadas → En Grupo',    val:(enGrupo/conectados*100).toFixed(1)+'%',    c:'var(--teal)'},
+    {lbl:'Grupo → Comunidad',        val:(enComunidad/enGrupo*100).toFixed(1)+'%',   c:'var(--green)'},
+    {lbl:'Conectadas → Sirviendo',   val:(sirviendo/conectados*100).toFixed(1)+'%',  c:'#7c3aed'},
+  ].map(c=>`<div class="conv-box"><div class="conv-label">${c.lbl}</div><div class="conv-val" style="color:${c.c}">${c.val}</div></div>`).join('');
+
+  // Conexion chart
+  const conEntries = Object.entries(sConMap).filter(([k])=>k&&k!=='(vacío)').sort((a,b)=>b[1]-a[1]);
+  const conColors = {'OK - en grupo':'#2563eb','No se comunicaron por esto':'#d97706','En proceso - se derivó':'#0d9488','No contesta/se fué':'#dc2626'};
+  const conMax = conEntries[0]?.[1] || 1;
+  document.getElementById('conexion-chart').innerHTML = conEntries.map(([name,val])=>`
+    <div class="bar-item">
+      <div class="bar-name" title="${name}">${name.replace('No se comunicaron por esto','No se comunicaron').replace('En proceso - se derivó','En proceso')}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(val/conMax*100).toFixed(1)}%;background:${conColors[name]||'#94a3b8'}"><span class="bar-fill-label">${val}</span></div></div>
+      <div class="bar-num">${val}</div>
+    </div>`).join('');
+
+  // Equipos
+  const eqEntries = Object.entries(eqMap).sort((a,b)=>b[1]-a[1]);
+  const eqMax = eqEntries[0]?.[1]||1;
+  document.getElementById('equipos-sub').textContent = `${sirviendo} sirviendo · ${eqEntries.length} equipos`;
+  document.getElementById('equipos-chart').innerHTML = eqEntries.map(([name,val],i)=>`
+    <div class="bar-item">
+      <div class="bar-name" title="${name}">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(val/eqMax*100).toFixed(1)}%;background:${PALETTE[i%PALETTE.length]}">
+        ${val>1?`<span class="bar-fill-label">${val}</span>`:''}
+      </div></div>
+      <div class="bar-num">${val}</div>
+    </div>`).join('');
+
+  // Servicio chart
+  const sServEntries = Object.entries(sServMap).filter(([k])=>k&&k!=='(vacío)').sort((a,b)=>b[1]-a[1]);
+  const sServMax = sServEntries[0]?.[1]||1;
+  const sServColors = {'OK - sirviendo':'#16a34a','Aún no pero quiere':'#0d9488','En proceso - se derivó':'#d97706','No desea servir':'#dc2626','No contesta/se fué':'#94a3b8'};
+  document.getElementById('servicio-chart').innerHTML = sServEntries.map(([name,val])=>`
+    <div class="bar-item">
+      <div class="bar-name" title="${name}">${name.replace('En proceso - se derivó','En proceso').replace('No contesta/se fué','No contesta')}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(val/sServMax*100).toFixed(1)}%;background:${sServColors[name]||'#94a3b8'}">
+        <span class="bar-fill-label">${val}</span>
+      </div></div>
+      <div class="bar-num">${val}</div>
+    </div>`).join('');
+
+  // Comunidad status chart
+  const sComEntries = Object.entries(sComMap).filter(([k])=>k&&k!=='(vacío)').sort((a,b)=>b[1]-a[1]);
+  const sComMax = sComEntries[0]?.[1]||1;
+  const sComColors = {'OK - en comunidad':'#2563eb','No participa':'#dc2626','Supera la edad post FL':'#64748b','En proceso - se derivó':'#d97706','No contesta/se fué':'#94a3b8','A derivar':'#0d9488'};
+  document.getElementById('comunidad-status-chart').innerHTML = sComEntries.map(([name,val])=>`
+    <div class="bar-item">
+      <div class="bar-name" title="${name}">${name.replace('En proceso - se derivó','En proceso').replace('No contesta/se fué','No contesta')}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(val/sComMax*100).toFixed(1)}%;background:${sComColors[name]||'#94a3b8'}">
+        <span class="bar-fill-label">${val}</span>
+      </div></div>
+      <div class="bar-num">${val}</div>
+    </div>`).join('');
+
+  // Pipeline
+  buildPipeline(n, conectados, enGrupo, enComunidad, sirviendo, recuperables.length, noConectan+errores, seFueron);
+
+  // Proyecciones
+  const quieren = count(rows,'status_servicio','Aún no pero quiere');
+  document.getElementById('proyecciones').innerHTML = [
+    {tag:'Pesimista', n:sirviendo-1, sub:'−1 en riesgo',          c:'var(--red)',   bg:'var(--red-bg)',   br:'#fecaca'},
+    {tag:'Actual',    n:sirviendo,   sub:'baseline',               c:'var(--blue)',  bg:'var(--slate-bg)', br:'#2563eb'},
+    {tag:'Optimista', n:sirviendo+quieren, sub:`+${quieren} quieren servir`, c:'var(--green)', bg:'var(--green-bg)', br:'#bbf7d0'},
+  ].map(p=>`<div class="proj-box" style="background:${p.bg};border-color:${p.br}">
+    <div class="proj-tag" style="color:${p.c}">${p.tag}</div>
+    <div class="proj-n" style="color:${p.c}">${p.n}</div>
+    <div class="proj-sub">${p.sub}</div>
+  </div>`).join('');
+  document.getElementById('proy-nota').innerHTML =
+    `<strong>${recuperables.length} personas recuperables</strong>: ${quieren} quieren servir, ${recuperables.length-quieren} piden ser contactadas más adelante.`;
+
+  // Alertas
+  document.getElementById('alertas').innerHTML = [
+    {campo:'DNI',               pct:dniFilled/n*100,                                   n:dniFilled},
+    {campo:'Sin status general',pct:rows.filter(r=>!r.status_general).length/n*100,    n:rows.filter(r=>!r.status_general).length},
+    {campo:'Status conexión',   pct:rows.filter(r=>r.status_conexion).length/n*100,    n:rows.filter(r=>r.status_conexion).length},
+    {campo:'Status comunidad',  pct:rows.filter(r=>r.status_comunidad).length/n*100,   n:rows.filter(r=>r.status_comunidad).length},
+    {campo:'Status servicio',   pct:rows.filter(r=>r.status_servicio).length/n*100,    n:rows.filter(r=>r.status_servicio).length},
+  ].map(a=>{
+    const c=a.pct>=80?'#16a34a':a.pct>=40?'#d97706':'#dc2626';
+    return `<div class="alert-row">
+      <div class="alert-pct" style="color:${c}">${a.pct.toFixed(1)}%</div>
+      <div class="alert-body">
+        <div class="alert-name">${a.campo}</div>
+        <div class="alert-track"><div class="alert-fill" style="width:${Math.min(a.pct,100)}%;background:${c}"></div></div>
+      </div>
+      <div class="alert-n">${a.n} reg.</div>
+    </div>`;
+  }).join('');
+
+  // Recuperables
+  document.getElementById('rec-sub').textContent = `${recuperables.length} personas · quieren servir o piden ser contactadas`;
+  document.getElementById('rec-badge').textContent = `${recuperables.length} personas`;
+  renderRec(recuperables);
+
+  // Show UI
+  document.getElementById('loader').classList.add('hidden');
+  document.getElementById('main-header').style.display = 'flex';
+  document.getElementById('main-nav').style.display    = 'flex';
+  document.getElementById('main-content').style.display= 'block';
+  document.getElementById('main-footer').style.display = 'block';
+}
+
+// ── HELPERS ───────────────────────────────────────────
+function barChart(id, data, colorFn, maxOverride, fmtFn) {
+  const el = document.getElementById(id); if(!el) return;
+  const entries = Object.entries(data).sort((a,b)=>b[1]-a[1]);
+  const max = maxOverride || entries[0][1];
+  el.innerHTML = entries.map(([name,val],i) => {
+    const w = (val/max*100).toFixed(1);
+    const c = typeof colorFn==='function' ? colorFn(val,i) : colorFn;
+    const disp = fmtFn ? fmtFn(val) : val;
+    return `<div class="bar-item">
+      <div class="bar-name" title="${name}">${name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${c}">
+        ${parseFloat(w)>12?`<span class="bar-fill-label">${disp}</span>`:''}
+      </div></div>
+      <div class="bar-num">${disp}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildDonut(n, conectados, noConectan, errores, enSeg, seFueron) {
+  const items = [
+    {label:'OK · Conectó',   n:conectados,  color:'#16a34a'},
+    {label:'No conectaron',  n:noConectan,  color:'#dc2626'},
+    {label:'Error contacto', n:errores,     color:'#d97706'},
+    {label:'En seguimiento', n:enSeg,       color:'#2563eb'},
+    {label:'Se fueron',      n:seFueron,    color:'#64748b'},
+    {label:'Sin status',     n:n-(conectados+noConectan+errores+enSeg+seFueron), color:'#e2e8f0'},
+  ];
+  const circ=2*Math.PI*54; let acc=0;
+  document.getElementById('donut-n').textContent = n;
+  const segs=document.getElementById('donut-segs'), leg=document.getElementById('donut-legend');
+  segs.innerHTML=''; leg.innerHTML='';
+  items.forEach(item => {
+    if(item.n<=0) return;
+    const dash=item.n/n*circ;
+    const seg=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    seg.setAttribute('cx',75); seg.setAttribute('cy',75); seg.setAttribute('r',54);
+    seg.setAttribute('fill','none'); seg.setAttribute('stroke',item.color); seg.setAttribute('stroke-width','24');
+    seg.setAttribute('stroke-dasharray',`${dash} ${circ-dash}`);
+    seg.setAttribute('stroke-dashoffset', circ*0.25-acc/n*circ);
+    segs.appendChild(seg); acc+=item.n;
+    const li=document.createElement('div'); li.className='leg-row';
+    li.innerHTML=`<div class="leg-dot" style="background:${item.color}"></div><span class="leg-lbl">${item.label}</span><span class="leg-n">${item.n}</span>`;
+    leg.appendChild(li);
+  });
+}
+
+function buildFunnel(n, contactados, conectados, enGrupo, enComunidad, sirviendo) {
+  const steps=[
+    {label:'Contactadas',n:contactados,color:'#2563eb'},
+    {label:'Conectadas', n:conectados, color:'#0d9488'},
+    {label:'En Grupo',   n:enGrupo,   color:'#16a34a'},
+    {label:'Comunidad',  n:enComunidad,color:'#d97706'},
+    {label:'Sirviendo',  n:sirviendo,  color:'#7c3aed'},
+  ];
+  const convs=[
+    (conectados/contactados*100).toFixed(1)+'%',
+    (enGrupo/conectados*100).toFixed(1)+'%',
+    (enComunidad/enGrupo*100).toFixed(1)+'%',
+    (sirviendo/enComunidad*100).toFixed(1)+'%',
+  ];
+  const cc=['#2563eb','#0d9488','#16a34a','#d97706'];
+  let html='';
+  steps.forEach((s,i)=>{
+    if(i>0) html+=`<div style="display:flex;align-items:center;padding:4px 0 4px 122px;gap:8px">
+      <div style="width:1px;height:10px;background:var(--border2)"></div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:1px 7px;color:${cc[i-1]}">↓ ${convs[i-1]}</span>
+    </div>`;
+    const w=(s.n/contactados*100).toFixed(1);
+    html+=`<div class="funnel-step">
+      <div class="funnel-label">${s.label}</div>
+      <div class="funnel-track"><div class="funnel-fill" style="width:${w}%;background:${s.color}">
+        <span class="funnel-fill-text">${s.n}</span>
+      </div></div>
+      <div class="funnel-meta">
+        <span class="funnel-n">${s.n}</span>
+        <span class="funnel-pct">${(s.n/n*100).toFixed(1)}% total</span>
+      </div>
+    </div>`;
+  });
+  document.getElementById('funnel-chart').innerHTML=html;
+}
+
+function buildPipeline(n, conectados, enGrupo, enComunidad, sirviendo, recuperables, enRiesgo, perdidos) {
+  const items=[
+    {label:'Sirviendo',    n:sirviendo,    pct:(sirviendo/n*100).toFixed(1)+'%',    color:'#16a34a',bg:'#f0fdf4',border:'#bbf7d0'},
+    {label:'Comunidad',    n:enComunidad,  pct:(enComunidad/n*100).toFixed(1)+'%',  color:'#0d9488',bg:'#f0fdfa',border:'#99f6e4'},
+    {label:'En Grupo',     n:enGrupo,      pct:(enGrupo/n*100).toFixed(1)+'%',      color:'#2563eb',bg:'#eff6ff',border:'#bfdbfe'},
+    {label:'Conectados',   n:conectados,   pct:(conectados/n*100).toFixed(1)+'%',   color:'#7c3aed',bg:'#f5f3ff',border:'#ddd6fe'},
+    {label:'Recuperables', n:recuperables, pct:(recuperables/n*100).toFixed(1)+'%', color:'#d97706',bg:'#fffbeb',border:'#fde68a'},
+    {label:'En Riesgo',    n:enRiesgo,     pct:(enRiesgo/n*100).toFixed(1)+'%',     color:'#dc2626',bg:'#fef2f2',border:'#fecaca'},
+    {label:'Perdidos',     n:perdidos,     pct:(perdidos/n*100).toFixed(1)+'%',     color:'#64748b',bg:'#f8fafc',border:'#e2e8f0'},
+  ];
+  document.getElementById('pipeline').innerHTML=items.map(i=>
+    `<div class="pipe-card" style="background:${i.bg};border-color:${i.border}">
+      <div class="pipe-n" style="color:${i.color}">${i.n}</div>
+      <div class="pipe-lbl" style="color:${i.color}">${i.label}</div>
+      <div class="pipe-pct" style="color:${i.color}">${i.pct}</div>
+    </div>`).join('');
+}
+
+function renderRec(data) {
+  const tbody = document.getElementById('rec-tbody');
+  tbody.innerHTML = data.map((r,i) => {
+    const motivoChip = r.status_servicio === 'Aún no pero quiere'
+      ? '<span class="chip chip-teal">Quiere servir</span>'
+      : '<span class="chip chip-amber">Contactar en futuro</span>';
+    const telClean = r.celular.replace(/[\s\-‑]/g,'');
+    const telNum   = telClean.startsWith('54') ? telClean : '54' + telClean;
+    const telLink  = telClean
+      ? `<a class="tel-link" href="https://wa.me/${telNum}" target="_blank">📱 ${r.celular}</a>`
+      : `<span style="color:var(--dim);font-size:12px">—</span>`;
+    const eq = r.equipo_sugerido||r.equipo_servicio||'';
+    return `<tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)">${i+1}</td>
+      <td><strong>${r.nombre}</strong></td>
+      <td>${telLink}</td>
+      <td>${eq?`<span class="chip chip-slate">${eq}</span>`:'<span style="color:var(--dim)">—</span>'}</td>
+      <td><span style="font-size:12px;font-weight:500;color:var(--text2)">${r.responsable||'—'}</span></td>
+      <td>${motivoChip}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('rec-count').textContent =
+    `Mostrando ${data.length} de ${ALL_RECUPERABLES.length} personas`;
+}
+
+function filterRec() {
+  const q    = document.getElementById('rec-search').value.toLowerCase();
+  const resp = document.getElementById('rec-filter-resp').value;
+  const motivo = document.getElementById('rec-filter-motivo').value;
+  const filtered = ALL_RECUPERABLES.filter(r => {
+    const matchQ = !q || (r.nombre.toLowerCase().includes(q) || (r.equipo_sugerido||'').toLowerCase().includes(q));
+    const matchR = !resp   || r.responsable === resp;
+    const matchM = !motivo || (motivo==='quiere' ? r.status_servicio==='Aún no pero quiere' : r.feedback==='Contactar en un futuro');
+    return matchQ && matchR && matchM;
+  });
+  renderRec(filtered);
+}
+
+// ── START ─────────────────────────────────────────────
+loadData();
+
+// Auto-refresh cada 5 minutos
+setInterval(loadData, 5 * 60 * 1000);
+</script>
+</body>
+</html>
